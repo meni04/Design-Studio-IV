@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <meta charset="utf-8">
-<title>Mote's Warehouse, Conveyor</title>
+<title>Mote · Bring a lost object</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Silkscreen:wght@400;700&family=Space+Mono:wght@400;700&display=swap">
@@ -1022,13 +1022,13 @@
     <header class="label">
       <span class="tag">Ink sketch, made round</span>
       <h1>Mote's Warehouse</h1>
-      <p>Give Mote a photo of something you lost. Tell it the story, and Mote carries the object to its warehouse.</p>
+      <p>Give Mote a photo of something you lost. Tell it the story, and Mote carries the object away.</p>
     </header>
     <button class="to-table" id="toTable" type="button">The warehouse · <span id="count">0</span> ↓</button>
   </div>
   <div class="kv-dialog" id="kvDialog" role="group" aria-label="Mote asks">
     <div class="kv-bar"><span>mote.exe</span><button type="button" class="kv-x" id="kvX" aria-label="Close this note">✕</button></div>
-    <p>Did you lose something? Mote can carry it to the table.</p>
+    <p>Did you lose something? Mote can carry it away for you.</p>
     <div class="kv-acts"><button type="button" id="kvYes">yes</button><button type="button" id="kvNo">no</button></div>
   </div>
   <pre class="kv-ascii" aria-hidden="true">print("  .-~~~-.  ")
@@ -1259,7 +1259,7 @@ lost = [<span class="s">"watch"</span>, <span class="s">"cookie"</span>, <span c
         </div>
         <div class="story-foot anim" id="footEntry">
           <span>Mote is waiting next to it.</span>
-          <div class="acts"><button type="button" class="link" id="storyDiscard">Never mind</button><button type="button" class="primary" id="storySend">Send to the table</button></div>
+          <div class="acts"><button type="button" class="link" id="storyDiscard">Never mind</button><button type="button" class="primary" id="storySend">Give it to Mote</button></div>
         </div>
         <div class="story-foot anim" id="footView" hidden>
           <span>Changes save in this browser.</span>
@@ -2909,7 +2909,7 @@ lost = [<span class="s">"watch"</span>, <span class="s">"cookie"</span>, <span c
   //  warehouse, toddles over to a free plate, sets the object down, and wanders off.
   //  With nothing to carry, Mote still walks the way in whenever you scroll.
   // =====================================================================
-  let state = 'idle', tt = 0, item = null;
+  let state = 'idle', tt = 0, item = null, carryTo = 0;
   let myY = 0, vy = 0, squash = 0, airborne = false, walkPhase = 0, walking = 0, facing = 0, armLift = 0, eyeWide = 1, eyeSquint = 1;
   let moteS = 1, baseY = 0, travelFrom = null, deliverIndex = -1, delivered = false, prevJ = 0, footRate = 9, moteCleared = false;
   const pointer = new THREE.Vector2();
@@ -2967,7 +2967,7 @@ lost = [<span class="s">"watch"</span>, <span class="s">"cookie"</span>, <span c
       s: 1 + (sT - 1) * (1 - (1 - t) * (1 - t)),
     };
   }
-  const CORNER_STATES = ['materialize', 'fall', 'notice', 'askInfo', 'approach', 'lift'];
+  const CORNER_STATES = ['materialize', 'fall', 'notice', 'askInfo', 'approach', 'lift', 'carry'];
 
   let cornerVisible = true;   // (kept for the journey; Mote now draws on its own layer)
 
@@ -3032,13 +3032,20 @@ lost = [<span class="s">"watch"</span>, <span class="s">"cookie"</span>, <span c
         item.group.position.lerpVectors(new V(mote.position.x + 1.25, FLOOR, 0.2), new V(mote.position.x, myY + 0.84, 0.05), e);
         item.group.position.y += Math.sin(e * Math.PI) * 0.5;
         if (p >= 1) {
-          // off we go: the page scrolls down and Mote carries it through the library
-          state = 'travel'; tt = 0; travelFrom = { x: mote.position.x, y: 0 };
-          say(`Carrying the ${item.record.name.toLowerCase()} down to the table…`);
-          journey.arrive = 'warehouse'; goToTable();
+          // UPLOAD ONLY: no warehouse — Mote walks off the edge of the screen with the object on its head
+          state = 'carry'; tt = 0; carryTo = screenToWorld(innerWidth + 160, innerHeight * .6).x;
+          say(`Mote is carrying the ${item.record.name.toLowerCase()} away…`);
         }
         break;
       }
+      case 'carry':
+        footRate = 13;
+        if (walkTo(carryTo, dt, 1.5)) {
+          const name = item.record.name.toLowerCase(); drop3D(); state = 'idle'; tt = 0; squash = 0.7;
+          puff(journeyPose(0).x, 0.8);
+          say(`Mote carried the ${name} away. Give Mote another?`);
+        }
+        break;
       case 'travel':
         if (J > 0.97 && gap.z > 0.95) {
           state = 'deliver'; tt = 0; deliverIndex = table.length; centerNet();
@@ -3116,7 +3123,7 @@ lost = [<span class="s">"watch"</span>, <span class="s">"cookie"</span>, <span c
     mote.visible = moteShadow.visible = show;
 
     if (state !== 'materialize' && state !== 'notice' && state !== 'askInfo') eyeWide += (1 - eyeWide) * dt * 4;
-    eyeSquint += ((state === 'travel' || state === 'deliver' ? 0.55 : 1) - eyeSquint) * dt * 5;
+    eyeSquint += ((state === 'travel' || state === 'deliver' || state === 'carry' ? 0.55 : 1) - eyeSquint) * dt * 5;
     if (airborne) { vy -= 9.5 * dt; myY += vy * dt; if (myY <= 0) { myY = 0; vy = 0; airborne = false; squash = 0.8; puff(mote.position.x, 0.8, baseY - 0.96 * moteS, moteS); } }
     squash += (0 - squash) * Math.min(1, dt * 7);
     walkPhase += dt * footRate * walking;
@@ -3137,7 +3144,7 @@ lost = [<span class="s">"watch"</span>, <span class="s">"cookie"</span>, <span c
     eyes.forEach(e => e.scale.set(eyeWide, eyeWide * eyeSquint * blink, 1));
 
     // the object rides on Mote's head outside the corner too
-    if (item && (state === 'travel' || state === 'deliver')) {
+    if (item && (state === 'travel' || state === 'deliver' || state === 'carry')) {
       item.group.scale.setScalar(moteS);
       item.group.position.set(mote.position.x, mote.position.y + (rig.position.y + 0.84 * rig.scale.y) * moteS, 0.05);
       item.group.rotation.z = Math.sin(walkPhase) * 0.08 * walking;
@@ -3290,7 +3297,7 @@ lost = [<span class="s">"watch"</span>, <span class="s">"cookie"</span>, <span c
   // the dialog: yes opens the photo picker, no steps down to the table, the green box puts it away
   const $ = id => document.getElementById(id);
   $('kvYes')?.addEventListener('click', () => $('file').click());
-  $('kvNo')?.addEventListener('click', () => $('toTable').click());
+  $('kvNo')?.addEventListener('click', () => $('kvX').click());
   $('kvX')?.addEventListener('click', () => { $('kvDialog').hidden = true; });
 
   // keycaps, one lights up now and then as if someone were typing to Mote
@@ -3369,4 +3376,9 @@ lost = [<span class="s">"watch"</span>, <span class="s">"cookie"</span>, <span c
 })();
 </script>
 
+<style>
+  /* UPLOAD ONLY: Mote's corner and nothing below it — the warehouse is gone */
+  html, body { overflow: hidden !important; height: 100%; }
+  #table, .scroll-cue, #toTable { visibility: hidden !important; pointer-events: none !important; }
+</style>
 </body></html>
