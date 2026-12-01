@@ -5,6 +5,7 @@
 | 페이지 | 링크 |
 |---|---|
 | 첫 화면 (정수리·몸통 파티클) | https://meni04.github.io/Design-Studio-IV/ |
+| **합본 사이트 (영상 → 캠퍼스 맵 → 웨어하우스, 반송함 포함)** | https://meni04.github.io/Design-Studio-IV/mote-site/ |
 | Warehouse 워킹스루 | https://meni04.github.io/Design-Studio-IV/mote-warehouse/ |
 | Campus Map | https://meni04.github.io/Design-Studio-IV/mote-warehouse/campus.html |
 | Conveyor 완성본 | https://meni04.github.io/Design-Studio-IV/mote-conveyor/ |

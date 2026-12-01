@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mote&#39;s Warehouse</title>
+<style>
+/* VOICE   the quiet white room of the warehouse; the film is the only warm thing, and it crumbles into the map.
+   IDEA    one continuous descent: the library film → the campus as a line drawing → the archive of lost things.
+   PICTURE the film full-bleed; when it ends it holds its last frame, and as you scroll down it comes apart into
+           fine dust that drifts up and away while the campus flies in underneath.
+   COLOUR+TYPE white, ink #2b2523, violet #6b78c9; Cayetano Round for the name, Helvetica Neue / NanumBarunGothic.
+   LAYOUT  three full-screen stages stacked; only one is awake at a time. */
+@font-face{font-family:"Cayetano Round";font-weight:700;font-display:swap;src:url(fonts/cayetano-round-700.ttf) format("truetype")}
+@font-face{font-family:"NanumBarunGothic Web";font-weight:400;font-display:swap;unicode-range:U+1100-11FF,U+3000-303F,U+3130-318F,U+AC00-D7A3,U+00B7,U+2026;src:url(fonts/nbg-400.woff2) format("woff2")}
+@font-face{font-family:"Helvetica Neue Web";font-weight:400;font-display:swap;unicode-range:U+0020-007E,U+00A0-00FF,U+2010-2027,U+2039-203A,U+2190-2193,U+2212,U+00D7;src:url(fonts/hn-400.woff2) format("woff2")}
+:root{color-scheme:light;--ink:#2b2523;--vio:#6b78c9;
+  --f-ui:"Helvetica Neue","Helvetica Neue Web",Helvetica,Arial,"NanumBarunGothic","NanumBarunGothic Web","Apple SD Gothic Neo",sans-serif;
+  --brk:linear-gradient(currentColor,currentColor) left top/1px 100% no-repeat,linear-gradient(currentColor,currentColor) left top/5px 1px no-repeat,
+    linear-gradient(currentColor,currentColor) left bottom/5px 1px no-repeat,linear-gradient(currentColor,currentColor) right top/1px 100% no-repeat,
+    linear-gradient(currentColor,currentColor) right top/5px 1px no-repeat,linear-gradient(currentColor,currentColor) right bottom/5px 1px no-repeat;
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .17 0 0 0 0 .15 0 0 0 0 .14 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E")}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#fff;color:var(--ink);font:400 13px/1.4 var(--f-ui);overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+:focus-visible{outline:1px solid var(--vio);outline-offset:3px}
+.bk{display:inline-flex;align-items:center;gap:7px;min-height:30px;padding:5px 12px;border:0;border-radius:0;cursor:pointer;background:var(--brk);
+  font:500 9.5px/1.25 var(--f-ui);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+.bk:hover{color:var(--vio);background:var(--brk),linear-gradient(var(--vio),var(--vio)) right 2px bottom 2px/4px 4px no-repeat,rgba(107,120,201,.1)}
+.bk:active{transform:translate(1px,1px)}
+.stage{position:fixed;inset:0;opacity:0;visibility:hidden;transition:opacity .9s ease,visibility 0s linear .9s}
+.stage.on{opacity:1;visibility:visible;transition:opacity .9s ease}
+.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+
+/* start */
+#start{display:grid;place-items:center;background:var(--grain) 0 0/180px 180px,#fff;z-index:30}
+.door{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding:24px}
+.door h1{margin:0;font:700 clamp(36px,6vw,58px)/1.02 "Cayetano Round","Helvetica Neue",sans-serif;letter-spacing:0;text-wrap:balance}
+.door p{margin:0 0 18px;font:400 13px/1.6 var(--f-ui);color:#5c5c58;max-width:34ch}
+.door .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.door .bk.go::before{content:"";width:6px;height:6px;background:var(--vio)}
+.door small{margin-top:16px;font:400 9px/1.6 var(--f-ui);letter-spacing:.12em;text-transform:uppercase;color:#8b877d}
+
+/* film */
+#film{background:#0d0b0a;z-index:20;touch-action:none}
+#film video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#dust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0}
+.film-ui{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:max(18px,env(safe-area-inset-bottom,0px));display:flex;gap:6px;transition:opacity .5s}
+.film-ui .bk{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.film-ui .bk:hover{color:#fff;background:var(--brk),rgba(255,255,255,.12)}
+#film.leaving .film-ui{opacity:0;pointer-events:none}
+/* the scroll cue under the held last frame */
+.cue{position:absolute;left:50%;bottom:max(26px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;
+  color:#fff;background:none;border:0;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .6s;
+  font:500 9.5px/1.25 var(--f-ui);letter-spacing:.16em;text-transform:uppercase;text-shadow:0 1px 3px rgba(0,0,0,.55)}
+.cue i{width:1px;height:26px;background:linear-gradient(#fff,rgba(255,255,255,0));animation:cue 1.8s ease-in-out infinite}
+@keyframes cue{0%{transform:scaleY(.2);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(.2);transform-origin:bottom}}
+#film.held .cue{opacity:var(--cue,1);pointer-events:auto}
+
+/* campus + archive */
+#campus{z-index:10}#archive{z-index:11}
+#veil{position:fixed;inset:0;z-index:40;pointer-events:none;opacity:0;background:var(--grain) 0 0/180px 180px,#fff;transition:opacity .7s ease;
+  display:grid;place-items:center;font:400 9.5px/1.4 var(--f-ui);letter-spacing:.14em;text-transform:uppercase;color:var(--vio)}
+#veil.on{opacity:1}
+@media (prefers-reduced-motion:reduce){.stage,.stage.on,#veil{transition:none}.cue i{animation:none}}
+</style></head><body>
+
+<section class="stage on" id="start" aria-label="Mote's Warehouse">
+  <div class="door">
+    <h1>Mote&rsquo;s Warehouse</h1>
+    <p>학교에서 잃어버린 물건들은 어디로 갔을까. 먼지 Mote가 그 너머의 창고로 데려갑니다.</p>
+    <div class="row">
+      <button class="bk go" id="enter" type="button">enter &middot; sound on</button>
+      <button class="bk" id="skipStart" type="button">skip the film</button>
+    </div>
+    <small>30 sec film &middot; then the campus &middot; then the archive</small>
+  </div>
+</section>
+
+<section class="stage" id="film" aria-label="Intro film">
+  <video id="vid" src="intro.mp4" poster="intro-poster.jpg" playsinline preload="auto"></video>
+  <canvas id="dust" aria-hidden="true"></canvas>
+  <div class="film-ui">
+    <button class="bk" id="mute" type="button" aria-pressed="false">sound off</button>
+    <button class="bk" id="skip" type="button">skip &rarr;</button>
+  </div>
+  <button class="cue" id="cue" type="button">scroll down to the campus<i aria-hidden="true"></i></button>
+</section>
+
+<section class="stage" id="campus" aria-label="Campus map"><iframe id="campusF" title="Mote's campus" tabindex="-1"></iframe></section>
+<section class="stage" id="archive" aria-label="Archive"><iframe id="archiveF" title="Mote's warehouse archive" tabindex="-1"></iframe></section>
+<div id="veil" aria-hidden="true"></div>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const vid = $('vid'), film = $('film'), dust = $('dust');
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let stage = 'start';
+  // film phases: idle → film (playing) → held (last frame, waiting for the scroll) → done
+  let phase = 'idle', P = 0, Pt = 0, auto = false, last = 0;
+
+  const load = (f, src) => { if (!f.getAttribute('src')) f.setAttribute('src', src); return new Promise(r => { if (f.dataset.ready) r(); else f.addEventListener('load', () => { f.dataset.ready = 1; r(); }, { once: true }); }); };
+  const post = (f, msg) => { try { f.contentWindow.postMessage(msg, location.origin); } catch (e) {} };
+  function show(id) {
+    ['start', 'film', 'campus', 'archive'].forEach(s => $(s).classList.toggle('on', s === id));
+    stage = id;   // the stage is not written into the address: a reopened link always starts at the door and the film
+    const f = id === 'campus' ? $('campusF') : id === 'archive' ? $('archiveF') : null; if (f) setTimeout(() => f.focus(), 50);
+  }
+  // an old link may still end in #campus / #archive: wipe it, so opening the page always begins at the door → film
+  if (/^#(campus|archive)$/.test(location.hash)) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} }
+
+  // ---- the film ----
+  function resetFilm() {
+    phase = 'idle'; P = Pt = 0; auto = false;
+    vid.pause(); vid.style.opacity = ''; vid.volume = 1; dust.style.opacity = '0';
+    film.classList.remove('leaving', 'held'); film.style.background = ''; film.style.removeProperty('--cue');
+  }
+  function startFilm(sound) {
+    resetFilm(); phase = 'film'; show('film');
+    vid.muted = !sound; $('mute').textContent = sound ? 'sound off' : 'sound on'; $('mute').setAttribute('aria-pressed', !sound);
+    try { vid.currentTime = 0; } catch (e) {}
+    vid.play().catch(() => { vid.muted = true; $('mute').textContent = 'sound on'; vid.play().catch(() => hold(true)); });
+    setTimeout(() => load($('campusF'), 'campus.html'), 9000);   // warm the campus while the film runs
+  }
+  $('enter').addEventListener('click', () => startFilm(true));
+  $('skipStart').addEventListener('click', () => toCampus(false));
+  $('mute').addEventListener('click', () => { vid.muted = !vid.muted; $('mute').textContent = vid.muted ? 'sound on' : 'sound off'; $('mute').setAttribute('aria-pressed', vid.muted); });
+  $('skip').addEventListener('click', () => hold(true));          // skip: the same dust, run by itself
+  vid.addEventListener('ended', () => hold(false));               // the end: hold the last frame until you scroll
+  addEventListener('keydown', e => { if (stage === 'start' && e.key === 'Enter' && document.activeElement === document.body) startFilm(true); });
+
+  // the film ends on its last frame; scrolling down crumbles it into fine dust while the campus flies in underneath
+  async function hold(autoRun) {
+    if (phase !== 'film') return;
+    phase = 'held'; vid.pause(); film.classList.add('leaving');
+    await load($('campusF'), 'campus.html');
+    if (phase !== 'held') return;
+    post($('campusF'), { campus: 'introAt', k: 0 }); $('campus').classList.add('on');
+    if (!dustInit()) { finish(); return; }
+    vid.style.opacity = '0'; dust.style.opacity = '1';
+    auto = autoRun || RM; if (!auto) film.classList.add('held');
+    last = performance.now(); requestAnimationFrame(loop);
+  }
+  function loop(now) {
+    if (phase !== 'held') return;
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    if (auto) Pt = Math.min(1, Pt + (RM ? 1 : dt / 2.6));
+    P += (Pt - P) * (RM ? 1 : 1 - Math.pow(.0009, dt)); if (Math.abs(Pt - P) < .0005) P = Pt;
+    dustDraw(P, now / 1000);
+    const bg = 1 - Math.min(1, P / .5);
+    film.style.background = `rgba(13,11,10,${bg * bg})`;
+    film.style.setProperty('--cue', String(Math.max(0, 1 - P * 5)));
+    vid.volume = Math.max(0, 1 - P * 3);
+    post($('campusF'), { campus: 'introAt', k: P });
+    if (P >= .999 && Pt >= 1) { finish(); return; }
+    requestAnimationFrame(loop);
+  }
+  function finish() {
+    phase = 'done'; post($('campusF'), { campus: 'introAt', k: 1 }); show('campus');
+    setTimeout(() => { if (phase === 'done') { dust.style.opacity = '0'; film.style.background = ''; } }, 950);
+  }
+  // the scroll that drives it: wheel, touch, keys, or a tap on the cue
+  const nudge = d => { if (phase !== 'held') return; auto = false; Pt = Math.min(1, Math.max(0, Pt + d)); };
+  film.addEventListener('wheel', e => { if (phase !== 'held') return; e.preventDefault(); nudge(e.deltaY * (e.deltaMode ? 30 : 1) / 1800); }, { passive: false });
+  let ty = null;
+  film.addEventListener('touchstart', e => { ty = e.touches[0].clientY; }, { passive: true });
+  film.addEventListener('touchmove', e => { if (ty == null) return; const y = e.touches[0].clientY; nudge((ty - y) / (innerHeight * 1.3)); ty = y; }, { passive: true });
+  film.addEventListener('touchend', () => { ty = null; });
+  addEventListener('keydown', e => { if (stage !== 'film' || phase !== 'held') return;
+    if (['ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); nudge(.22); }
+    if (['ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); nudge(-.22); } });
+  $('cue').addEventListener('click', () => { auto = true; });
+
+  // ---- the dust: the last frame as a grid of fine grains on the GPU; each grain lets go at its own moment
+  //      (in soft clumps, the top edge first), lifts, drifts sideways, shrinks to a speck and fades ----
+  let G = null;
+  const DVS = `#version 300 es
+    uniform vec2 uView; uniform float uStep, uP, uT; uniform int uCols; uniform vec4 uCover;
+    out vec2 vUv; out float vA, vK;
+    float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+    float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+    void main(){
+      float c=float(gl_VertexID%uCols), r=float(gl_VertexID/uCols);
+      vec2 px=(vec2(c,r)+.5)*uStep, s=px/uView;
+      vUv=s*uCover.xy+uCover.zw;
+      float fb=.55*n2(s*vec2(5.,3.))+.3*n2(s*vec2(17.,11.)+3.)+.15*h(px);
+      float th=mix(fb,s.y,.45);
+      float k=clamp((uP*1.5-th)/.5,0.,1.); k=k*k*(3.-2.*k);
+      float r1=h(px+7.1), r2=h(px*1.3+2.7);
+      vec2 d=vec2((r1-.5)*.4+sin(s.y*9.+uT*.6+r1*6.)*.05,-(.2+r2*.8))*k*k*uView.y*.55;
+      d+=vec2(n2(s*7.+uT*.15)-.5,n2(s*7.+9.)-.5)*k*uView.y*.1;
+      vec2 p=px+d;
+      gl_Position=vec4(p.x/uView.x*2.-1.,1.-p.y/uView.y*2.,0.,1.);
+      gl_PointSize=uStep*mix(1.06,.35+r1*.45,smoothstep(0.,.35,k));
+      vA=1.-smoothstep(.1,1.,k); vK=k;
+    }`;
+  const DFS = `#version 300 es
+    precision mediump float; uniform sampler2D uTex; in vec2 vUv; in float vA, vK; out vec4 o;
+    void main(){
+      vec3 c=texture(uTex,vUv).rgb; c=mix(c,vec3(.93,.91,.88),vK*.55);
+      float dd=length(gl_PointCoord-.5), a=vA*mix(1.,smoothstep(.5,.2,dd),step(.01,vK));
+      if(a<.004)discard; o=vec4(c*a,a);
+    }`;
+  function dustSize() {
+    const dpr = Math.min(2, devicePixelRatio || 1), W = Math.round(innerWidth * dpr), H = Math.round(innerHeight * dpr);
+    dust.width = W; dust.height = H;
+    const step = Math.max(2, Math.round(1.5 * dpr)), va = (vid.videoWidth || 16) / (vid.videoHeight || 9), a = W / H;
+    G.W = W; G.H = H; G.step = step; G.cols = Math.ceil(W / step); G.rows = Math.ceil(H / step);
+    G.cover = a > va ? [1, va / a, 0, (1 - va / a) / 2] : [a / va, 1, (1 - a / va) / 2, 0];
+  }
+  function dustInit() {
+    try {
+      if (vid.readyState < 2) return false;
+      if (!G) {
+        const gl = dust.getContext('webgl2', { premultipliedAlpha: true, alpha: true, antialias: false }); if (!gl) return false;
+        const sh = (t, src) => { const x = gl.createShader(t); gl.shaderSource(x, src); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw gl.getShaderInfoLog(x); return x; };
+        const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, DVS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, DFS)); gl.linkProgram(pr);
+        if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw gl.getProgramInfoLog(pr);
+        G = { gl, pr, vao: gl.createVertexArray(), tex: gl.createTexture(), u: {} };
+        ['uView', 'uStep', 'uP', 'uT', 'uCols', 'uCover', 'uTex'].forEach(n => G.u[n] = gl.getUniformLocation(pr, n));
+      }
+      const gl = G.gl; gl.bindTexture(gl.TEXTURE_2D, G.tex);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, vid);   // the frame the film stopped on
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      dustSize(); dustDraw(0, 0); return true;
+    } catch (e) { console.warn('film dust off:', e); return false; }
+  }
+  function dustDraw(p, t) {
+    const gl = G.gl, u = G.u;
+    gl.viewport(0, 0, G.W, G.H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(G.pr); gl.bindVertexArray(G.vao); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, G.tex);
+    gl.uniform2f(u.uView, G.W, G.H); gl.uniform1f(u.uStep, G.step); gl.uniform1f(u.uP, p); gl.uniform1f(u.uT, t);
+    gl.uniform1i(u.uCols, G.cols); gl.uniform4fv(u.uCover, G.cover); gl.uniform1i(u.uTex, 0);
+    gl.drawArrays(gl.POINTS, 0, G.cols * G.rows);
+  }
+  addEventListener('resize', () => { if (phase === 'held' && G) { dustSize(); dustDraw(P, performance.now() / 1000); } });
+
+  // ---- campus ↔ archive ↔ the door ----
+  function toCampus(fromArchive) {
+    resetFilm(); phase = 'done';
+    load($('campusF'), 'campus.html').then(() => { if (!fromArchive) post($('campusF'), { campus: 'intro', ms: 3200 }); show('campus'); });
+  }
+  async function veil(text) { const v = $('veil'); v.textContent = text; v.classList.add('on'); await new Promise(r => setTimeout(r, RM ? 0 : 700)); return () => setTimeout(() => v.classList.remove('on'), 250); }
+  async function toArchive() { const done = await veil('opening the warehouse'); await load($('archiveF'), 'archive.html'); show('archive'); done(); }
+  async function backToCampus() { const done = await veil(''); toCampus(true); done(); }
+  async function toStart() { const done = await veil(''); resetFilm(); try { vid.currentTime = 0; } catch (e) {} show('start'); done(); }
+  addEventListener('message', e => {
+    if (e.origin !== location.origin || !e.data) return;
+    if (e.data.nav === 'archive') toArchive();
+    if (e.data.nav === 'campus') backToCampus();
+    if (e.data.nav === 'start') toStart();
+  });
+}
+</script>
+</body></html>
