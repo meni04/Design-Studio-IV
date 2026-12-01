@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mote&#39;s Warehouse</title>
+<style>
+/* VOICE   the quiet white room of the warehouse; the film is the only warm thing, and it bleaches into the map.
+   IDEA    one continuous descent: the library film → the campus as a line drawing → the archive of lost things.
+   PICTURE the film full-bleed; at its end it greys, lifts to white and breaks into paper grain while the
+           campus flies in underneath.
+   COLOUR+TYPE white, ink #2b2523, violet #6b78c9; Cayetano Round for the name, Helvetica Neue / NanumBarunGothic.
+   LAYOUT  three full-screen stages stacked; only one is awake at a time. */
+@font-face{font-family:"Cayetano Round";font-weight:700;font-display:swap;src:url(fonts/cayetano-round-700.ttf) format("truetype")}
+@font-face{font-family:"NanumBarunGothic Web";font-weight:400;font-display:swap;unicode-range:U+1100-11FF,U+3000-303F,U+3130-318F,U+AC00-D7A3,U+00B7,U+2026;src:url(fonts/nbg-400.woff2) format("woff2")}
+@font-face{font-family:"Helvetica Neue Web";font-weight:400;font-display:swap;unicode-range:U+0020-007E,U+00A0-00FF,U+2010-2027,U+2039-203A,U+2190-2193,U+2212,U+00D7;src:url(fonts/hn-400.woff2) format("woff2")}
+:root{color-scheme:light;--ink:#2b2523;--vio:#6b78c9;
+  --f-ui:"Helvetica Neue","Helvetica Neue Web",Helvetica,Arial,"NanumBarunGothic","NanumBarunGothic Web","Apple SD Gothic Neo",sans-serif;
+  --brk:linear-gradient(currentColor,currentColor) left top/1px 100% no-repeat,linear-gradient(currentColor,currentColor) left top/5px 1px no-repeat,
+    linear-gradient(currentColor,currentColor) left bottom/5px 1px no-repeat,linear-gradient(currentColor,currentColor) right top/1px 100% no-repeat,
+    linear-gradient(currentColor,currentColor) right top/5px 1px no-repeat,linear-gradient(currentColor,currentColor) right bottom/5px 1px no-repeat;
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .17 0 0 0 0 .15 0 0 0 0 .14 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E")}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#fff;color:var(--ink);font:400 13px/1.4 var(--f-ui);overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+:focus-visible{outline:1px solid var(--vio);outline-offset:3px}
+.bk{display:inline-flex;align-items:center;gap:7px;min-height:30px;padding:5px 12px;border:0;border-radius:0;cursor:pointer;background:var(--brk);
+  font:500 9.5px/1.25 var(--f-ui);letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+.bk:hover{color:var(--vio);background:var(--brk),linear-gradient(var(--vio),var(--vio)) right 2px bottom 2px/4px 4px no-repeat,rgba(107,120,201,.1)}
+.bk:active{transform:translate(1px,1px)}
+.stage{position:fixed;inset:0;opacity:0;visibility:hidden;transition:opacity .9s ease,visibility 0s linear .9s}
+.stage.on{opacity:1;visibility:visible;transition:opacity .9s ease}
+.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+
+/* start */
+#start{display:grid;place-items:center;background:var(--grain) 0 0/180px 180px,#fff;z-index:30}
+.door{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;padding:24px}
+.door h1{margin:0;font:700 clamp(36px,6vw,58px)/1.02 "Cayetano Round","Helvetica Neue",sans-serif;letter-spacing:0;text-wrap:balance}
+.door p{margin:0 0 18px;font:400 13px/1.6 var(--f-ui);color:#5c5c58;max-width:34ch}
+.door .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.door .bk.go::before{content:"";width:6px;height:6px;background:var(--vio)}
+.door small{margin-top:16px;font:400 9px/1.6 var(--f-ui);letter-spacing:.12em;text-transform:uppercase;color:#8b877d}
+
+/* film */
+#film{background:#0d0b0a;z-index:20}
+#film video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;will-change:filter,opacity}
+#grain{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none;opacity:0}
+.film-ui{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:max(18px,env(safe-area-inset-bottom,0px));display:flex;gap:6px;transition:opacity .5s}
+.film-ui .bk{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5)}
+.film-ui .bk:hover{color:#fff;background:var(--brk),rgba(255,255,255,.12)}
+#film.leaving .film-ui{opacity:0;pointer-events:none}
+
+/* campus + archive */
+#campus{z-index:10}#archive{z-index:11}
+#veil{position:fixed;inset:0;z-index:40;pointer-events:none;opacity:0;background:var(--grain) 0 0/180px 180px,#fff;transition:opacity .7s ease;
+  display:grid;place-items:center;font:400 9.5px/1.4 var(--f-ui);letter-spacing:.14em;text-transform:uppercase;color:var(--vio)}
+#veil.on{opacity:1}
+@media (prefers-reduced-motion:reduce){.stage,.stage.on,#veil{transition:none}}
+</style></head><body>
+
+<section class="stage on" id="start" aria-label="Mote's Warehouse">
+  <div class="door">
+    <h1>Mote&rsquo;s Warehouse</h1>
+    <p>학교에서 잃어버린 물건들은 어디로 갔을까. 먼지 Mote가 그 너머의 창고로 데려갑니다.</p>
+    <div class="row">
+      <button class="bk go" id="enter" type="button">enter &middot; sound on</button>
+      <button class="bk" id="skipStart" type="button">skip the film</button>
+    </div>
+    <small>30 sec film &middot; then the campus &middot; then the archive</small>
+  </div>
+</section>
+
+<section class="stage" id="film" aria-label="Intro film">
+  <video id="vid" src="intro.mp4" poster="intro-poster.jpg" playsinline preload="auto"></video>
+  <canvas id="grain" aria-hidden="true"></canvas>
+  <div class="film-ui">
+    <button class="bk" id="mute" type="button" aria-pressed="false">sound off</button>
+    <button class="bk" id="skip" type="button">skip &rarr;</button>
+  </div>
+</section>
+
+<section class="stage" id="campus" aria-label="Campus map"><iframe id="campusF" title="Mote's campus" tabindex="-1"></iframe></section>
+<section class="stage" id="archive" aria-label="Archive"><iframe id="archiveF" title="Mote's warehouse archive" tabindex="-1"></iframe></section>
+<div id="veil" aria-hidden="true"></div>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const vid = $('vid'), grain = $('grain'), gx = grain.getContext('2d');
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const HAND = 3.4;                         // seconds of film that overlap with the campus coming in
+  let stage = 'start', handing = false;
+
+  const load = (f, src) => { if (!f.getAttribute('src')) f.setAttribute('src', src); return new Promise(r => { if (f.dataset.ready) r(); else f.addEventListener('load', () => { f.dataset.ready = 1; r(); }, { once: true }); }); };
+  const post = (f, msg) => { try { f.contentWindow.postMessage(msg, location.origin); } catch (e) {} };
+  function show(id) {
+    ['start', 'film', 'campus', 'archive'].forEach(s => $(s).classList.toggle('on', s === id));
+    stage = id; if (id === 'campus' || id === 'archive') { try { history.replaceState(null, '', '#' + id); } catch (e) {} }
+    const f = id === 'campus' ? $('campusF') : id === 'archive' ? $('archiveF') : null; if (f) setTimeout(() => f.focus(), 50);
+  }
+
+  // ---- the film ----
+  function startFilm(sound) {
+    show('film'); vid.muted = !sound; $('mute').textContent = sound ? 'sound off' : 'sound on'; $('mute').setAttribute('aria-pressed', !sound);
+    vid.currentTime = 0; vid.play().catch(() => { vid.muted = true; $('mute').textContent = 'sound on'; vid.play().catch(() => handOver(true)); });
+    setTimeout(() => load($('campusF'), 'campus.html'), 9000);   // warm the campus while the film runs
+    requestAnimationFrame(tick);
+  }
+  $('enter').addEventListener('click', () => startFilm(true));
+  $('skipStart').addEventListener('click', () => toCampus(false));
+  $('mute').addEventListener('click', () => { vid.muted = !vid.muted; $('mute').textContent = vid.muted ? 'sound on' : 'sound off'; $('mute').setAttribute('aria-pressed', vid.muted); });
+  $('skip').addEventListener('click', () => handOver(true));
+  vid.addEventListener('ended', () => handOver(true));
+  addEventListener('keydown', e => { if (stage === 'start' && e.key === 'Enter' && document.activeElement === document.body) startFilm(true); });
+
+  // the last seconds: the film greys, lifts toward white and breaks into paper grain, the campus flies in underneath
+  let handT0 = 0, handLen = HAND;
+  function handOver(fast) {
+    if (handing) return; handing = true; handT0 = performance.now(); handLen = fast ? 1.4 : HAND;
+    $('film').classList.add('leaving');
+    load($('campusF'), 'campus.html').then(() => { post($('campusF'), { campus: 'intro', ms: Math.round(handLen * 1000 + 1600) }); $('campus').classList.add('on'); });
+    requestAnimationFrame(tick);
+  }
+  function tick(now) {
+    if (stage !== 'film') return;
+    if (!handing && vid.duration && vid.currentTime > vid.duration - HAND) handOver(false);
+    if (handing) {
+      const k = Math.min(1, (now - handT0) / (handLen * 1000)), e = k * k * (3 - 2 * k);
+      vid.style.filter = `grayscale(${Math.min(1, e * 1.6)}) brightness(${1 + e * 1.1}) contrast(${1 - e * .55}) blur(${e * 2.5}px)`;
+      vid.style.opacity = String(1 - Math.pow(e, 1.6));
+      $('film').style.background = `rgba(13,11,10,${1 - e})`;
+      vid.volume = Math.max(0, 1 - e);
+      paintGrain(e);
+      if (k >= 1) { vid.pause(); show('campus'); $('film').style.background = ''; return; }
+    }
+    requestAnimationFrame(tick);
+  }
+  // chunky paper grain: specks of white that thicken until nothing of the film is left
+  function paintGrain(e) {
+    const W = Math.ceil(innerWidth / 3), H = Math.ceil(innerHeight / 3);
+    if (grain.width !== W || grain.height !== H) { grain.width = W; grain.height = H; }
+    const img = gx.createImageData(W, H), d = img.data, p = Math.pow(e, 1.25), q = Math.min(1, e * 1.3);
+    for (let i = 0; i < d.length; i += 4) {
+      const r = Math.random();
+      if (r < p) { d[i] = d[i + 1] = d[i + 2] = 255; d[i + 3] = 255; }
+      else if (r < p + .05 * q) { d[i] = 43; d[i + 1] = 37; d[i + 2] = 35; d[i + 3] = 70; }
+    }
+    gx.putImageData(img, 0, 0); grain.style.opacity = RM ? '0' : '1';
+  }
+
+  // ---- campus ↔ archive ----
+  function toCampus(fromArchive) {
+    handing = true; vid.pause();
+    load($('campusF'), 'campus.html').then(() => { if (!fromArchive) post($('campusF'), { campus: 'intro', ms: 3200 }); show('campus'); });
+  }
+  async function toArchive() {
+    const v = $('veil'); v.textContent = 'opening the warehouse'; v.classList.add('on');
+    await new Promise(r => setTimeout(r, RM ? 0 : 700));
+    await load($('archiveF'), 'archive.html');
+    show('archive'); setTimeout(() => v.classList.remove('on'), 250);
+  }
+  async function backToCampus() {
+    const v = $('veil'); v.textContent = ''; v.classList.add('on');
+    await new Promise(r => setTimeout(r, RM ? 0 : 700));
+    toCampus(true); setTimeout(() => v.classList.remove('on'), 250);
+  }
+  addEventListener('message', e => {
+    if (e.origin !== location.origin || !e.data) return;
+    if (e.data.nav === 'archive') toArchive();
+    if (e.data.nav === 'campus') backToCampus();
+  });
+  // straight to a stage: #campus or #archive
+  const jump = () => { const h = location.hash.slice(1); if (h === 'campus' && stage !== 'campus') toCampus(false); else if (h === 'archive' && stage !== 'archive') toArchive(); };
+  addEventListener('hashchange', jump); jump();
+}
+</script>
+</body></html>
