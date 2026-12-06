@@ -13,6 +13,8 @@
 | Mote 캐릭터 소개 (틈 기록 반영본) | https://meni04.github.io/Design-Studio-IV/mote-character/rough-gap-notes/ |
 | Mote 캐릭터 소개 (Copy) | https://meni04.github.io/Design-Studio-IV/mote-character/rough-copy/ |
 | Mote 캐릭터 소개 · 길 버전 | https://meni04.github.io/Design-Studio-IV/mote-character/path/ |
+| **캐릭터 소개 시안 A · 정보창** | https://meni04.github.io/Design-Studio-IV/character-intro/a-info-sheet/ |
+| **캐릭터 소개 시안 B · 프롤로그 합본** | https://meni04.github.io/Design-Studio-IV/character-intro/b-prologue/ |
 | 초기 시안: Mote the Dust Lump | https://meni04.github.io/Design-Studio-IV/early-drafts/mote-dust-lump/ |
 | 초기 시안: 틈 안쪽으로 | https://meni04.github.io/Design-Studio-IV/early-drafts/into-the-gap/ |
 | 초기 시안: Mote's Pantry | https://meni04.github.io/Design-Studio-IV/early-drafts/mote-pantry/ |
